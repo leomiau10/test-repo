@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tiko y los Pompis</title>
+<meta name="claude:search" content="Juego de plataformas 3D en el navegador: guías a Tiko, un cocodrilito negro y dorado con cuernos y caparazón, por cuatro mundos (playa, selva, volcán y una fortaleza en las nubes) para rescatar a 30 Pompis encerrados en jaulas. Saltas, das golpes de cola y culetazos, recoges gemas y notas musicales, te cuelgas de lianas, esquivas troncos y géiseres y vences a cuatro jefes hasta derrotar al Barón Grasnido. Isla central con portales, vidas, campanas de control y partida guardada. Teclado, mando y controles táctiles.">
+<style>
+/* VOICE: alegre, de sábado por la mañana, plataformas de consola de los 90
+   IDEA: la caja de un juego de islas tropicales que se abre y se juega
+   PICTURE: el propio mundo 3D a pantalla completa, con Tiko en primer plano
+   COLOUR and TYPE: cielo turquesa, selva verde, mango #ffc93c y coral #ff6b4a; Baloo 2
+   LAYOUT: escena a sangre, HUD en las esquinas, mandos táctiles abajo, tarjetas centradas */
+:root{color-scheme:light;--ink:#1d2b4f;--mango:#ffc93c;--mangoD:#d99a12;--coral:#ff6b4a;--coralD:#c4462b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fdcf2;font-family:'Baloo 2',system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:fixed;inset:0;display:block;width:100%;height:100%;cursor:grab}
+#c:active{cursor:grabbing}
+#hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+#hud[hidden]{display:none}
+.col{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.grp{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.pill{display:flex;align-items:center;gap:6px;background:rgba(18,38,70,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:6px 14px 3px;border-radius:999px;font-weight:800;font-size:24px;line-height:1.1;text-shadow:0 2px 0 rgba(0,0,0,.25);font-variant-numeric:tabular-nums}
+.pill[hidden]{display:none}
+.pill small{font-size:15px;opacity:.75}
+.pill svg{width:24px;height:24px;flex:none;margin-top:-3px}
+#hearts{gap:2px}#hearts svg{width:28px;height:28px}#hearts svg.off{opacity:.25;filter:grayscale(1)}
+#bPause{pointer-events:auto;border:0;color:#fff;cursor:pointer;width:46px;height:46px;padding:0;justify-content:center}
+#bPause svg{margin:0}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#bossbar{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(18,38,70,.7);padding:8px 20px 6px;border-radius:18px;text-align:center;pointer-events:none}
+#bossbar[hidden]{display:none}
+#bossName{font-weight:800;font-size:20px;line-height:1}
+#bossPips{display:flex;gap:6px;justify-content:center;margin-top:6px}
+#bossPips i{width:46px;height:12px;border-radius:6px;background:rgba(255,255,255,.2)}
+#bossPips i.on{background:var(--coral);box-shadow:0 0 0 2px #fff inset}
+#toast{position:fixed;top:20%;left:50%;transform:translate(-50%,-10px);background:var(--mango);color:var(--ink);font-weight:800;font-size:clamp(17px,2.6vw,24px);line-height:1.25;padding:8px 22px 5px;border-radius:22px;box-shadow:0 6px 0 var(--mangoD),0 12px 30px rgba(0,0,0,.2);opacity:0;transition:.25s;pointer-events:none;text-align:center;width:max-content;max-width:min(92vw,640px);text-wrap:balance}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#banner{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%) scale(.9);text-align:center;opacity:0;transition:.35s;pointer-events:none;width:min(92vw,700px)}
+#banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#bnW{font-weight:700;font-size:clamp(16px,2.4vw,22px);letter-spacing:.04em;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+#bnN{font-weight:800;font-size:clamp(38px,7vw,68px);line-height:1;color:var(--mango);text-shadow:0 4px 0 var(--coralD),0 8px 20px rgba(0,0,0,.35);text-wrap:balance}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 40%,rgba(10,40,70,.08),rgba(10,40,70,.5));overflow:auto}
+.ov.hide{display:none}
+#load{background:#8fdcf2;color:var(--ink);font-weight:800;font-size:26px;text-align:center}
+.card{width:min(540px,100%);background:var(--mango);color:var(--ink);border-radius:28px;padding:clamp(20px,4vw,34px);box-shadow:0 10px 0 var(--mangoD),0 30px 60px rgba(0,0,0,.3);position:relative;margin:auto}
+.card.wide{width:min(620px,100%)}
+.card h1{margin:0 0 6px;padding-right:64px;font-size:clamp(34px,7vw,52px);line-height:1.05;text-wrap:balance;font-weight:800}
+.card h2{margin:0 0 6px;font-size:clamp(26px,5vw,36px);line-height:1.1;text-wrap:balance;font-weight:800}
+.card p{margin:0 0 14px;font-size:17px;line-height:1.45}
+.keys{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:16px}
+.keys b{background:#fff;border-radius:8px;padding:1px 9px 0;box-shadow:0 3px 0 var(--mangoD);white-space:nowrap;justify-self:start}
+.tch{display:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.go{background:var(--coral);color:#fff;border:0;font:inherit;font-weight:800;font-size:22px;padding:9px 28px 5px;border-radius:999px;box-shadow:0 6px 0 var(--coralD);cursor:pointer;min-height:50px}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 var(--coralD)}
+.go.alt{background:#fff;color:var(--ink);box-shadow:0 6px 0 var(--mangoD)}
+.go.sm{font-size:18px;padding:6px 20px 3px;min-height:42px}
+.go:disabled{background:#c9b88a;box-shadow:none;cursor:not-allowed;color:#6d6143}
+.warn{background:#fff3d0;border-radius:14px;padding:8px 12px 6px;font-weight:700}
+.warn[hidden],[hidden]{display:none!important}
+.badge{position:absolute;right:-10px;top:-26px;width:96px;height:96px;transform:rotate(10deg)}
+.x{position:absolute;right:14px;top:14px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--ink);font:800 26px/1 'Baloo 2',sans-serif;cursor:pointer;box-shadow:0 4px 0 var(--mangoD)}
+.lvrow{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(255,255,255,.55);border-radius:16px;padding:10px 12px 8px 16px;margin-bottom:8px}
+.lvrow h3{margin:0;font-size:20px;line-height:1.15}
+.lvrow p{margin:2px 0 0;font-size:15px;line-height:1.3;opacity:.85}
+.seal{display:inline-block;margin-left:8px;background:var(--coral);color:#fff;font-size:13px;padding:1px 8px 0;border-radius:999px;vertical-align:3px}
+.rrow{display:flex;justify-content:space-between;gap:12px;font-size:19px;padding:6px 0 4px;border-bottom:2px dashed rgba(29,43,79,.2)}
+.rrow b{font-variant-numeric:tabular-nums}
+#reRows{margin:6px 0 14px}
+#reExtra{font-weight:800}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
+#map{width:240px;height:240px;border-radius:16px;display:block;background:#12304d}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 16px}
+.opt{border:0;border-radius:12px;background:#fff;color:var(--ink);font:700 16px 'Baloo 2',sans-serif;padding:8px 10px 6px;cursor:pointer;text-align:left;box-shadow:0 3px 0 var(--mangoD)}
+.opt[aria-pressed="true"]{background:var(--ink);color:#fff}
+.small{font-size:14px!important;opacity:.8}
+#touch{display:none}
+@media (pointer:coarse){
+ .kb{display:none}.tch{display:grid}
+ #touch:not([hidden]){display:block}
+ #joy{position:fixed;left:max(20px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(18,38,70,.35);border:3px solid rgba(255,255,255,.5);touch-action:none}
+ #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.85);pointer-events:none}
+ .tb{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:10px 12px;align-items:end;justify-items:center}
+ .tb button{width:72px;height:72px;border-radius:50%;border:0;font:800 15px 'Baloo 2',sans-serif;color:var(--ink);background:var(--mango);box-shadow:0 5px 0 var(--mangoD);touch-action:none;line-height:1}
+ .tb #bj{width:94px;height:94px;background:var(--coral);color:#fff;box-shadow:0 5px 0 var(--coralD);grid-row:1/3;grid-column:2;font-size:18px}
+ .tb #bb{font-size:13px}
+ #bossbar{bottom:auto;top:max(70px,env(safe-area-inset-top))}
+}
+@media (max-width:620px){.pill{font-size:20px;padding:5px 11px 2px}.badge{width:70px;height:70px;top:-20px}.pgrid{grid-template-columns:1fr}#map{width:100%;height:auto;aspect-ratio:1;max-width:260px;margin:0 auto}}
+@media (prefers-reduced-motion:reduce){#toast,#banner{transition:none}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tiko">
+</head>
+<body>
+<canvas id="c" aria-label="Mundo del juego en 3D"></canvas>
+
+<div id="hud" hidden>
+  <div class="col">
+    <div class="pill" id="hearts" aria-label="Corazones"></div>
+    <div class="pill" aria-label="Vidas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8 4 1 9 6Z M18 8 20 1 15 6Z" fill="#f2b322"/><circle cx="12" cy="13" r="9" fill="#2b2833"/><circle cx="8.6" cy="10.5" r="3" fill="#fff"/><circle cx="15.4" cy="10.5" r="3" fill="#fff"/><circle cx="9" cy="11" r="1.4" fill="#1d2b4f"/><circle cx="15.8" cy="11" r="1.4" fill="#1d2b4f"/><path d="M9 16q3 2.4 6 0" stroke="#1d2b4f" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span id="lives">×4</span></div>
+  </div>
+  <div class="grp">
+    <div class="pill" id="pGems" aria-label="Gemas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 10 12 22 3 10Z" fill="#5fe0ff"/><path d="M12 2 16 10 12 22 8 10Z" fill="#b9f3ff"/></svg><span id="gems">0</span><small id="gemT">/0</small></div>
+    <div class="pill" id="pNotes" aria-label="Notas musicales"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8.5" cy="17.5" rx="4.5" ry="3.5" fill="#ffd23d"/><path d="M12.5 17.5V3l7 3v3l-5-2" stroke="#ffd23d" stroke-width="2.4" fill="none" stroke-linejoin="round"/></svg><span id="notes">0</span><small>/5</small></div>
+    <div class="pill" id="pPomp" aria-label="Pompis rescatados"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="9" fill="#ffd84d"/><circle cx="9" cy="12" r="2.2" fill="#fff"/><circle cx="15" cy="12" r="2.2" fill="#fff"/><circle cx="9.4" cy="12.3" r="1.1" fill="#1d2b4f"/><circle cx="15.4" cy="12.3" r="1.1" fill="#1d2b4f"/></svg><span id="pomp">0</span><small id="pompT">/5</small></div>
+    <button class="pill" id="bPause" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#fff"/></svg></button>
+  </div>
+</div>
+<div id="bossbar" hidden><div id="bossName"></div><div id="bossPips"></div></div>
+<div id="banner" aria-hidden="true"><div id="bnW"></div><div id="bnN"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="ov" id="load"><p id="loadP">Cargando el archipiélago y sus habitantes…</p></div>
+
+<div class="ov hide" id="title"><div class="card">
+  <svg class="badge" viewBox="0 0 100 100" aria-hidden="true"><path d="M26 34 Q18 14 24 4 Q30 18 38 26Z" fill="#f2b322"/><path d="M74 34 Q82 14 76 4 Q70 18 62 26Z" fill="#f2b322"/><path d="M24 4 Q22 10 23 13 L27 11Z" fill="#8a5cf0"/><path d="M76 4 Q78 10 77 13 L73 11Z" fill="#8a5cf0"/><circle cx="50" cy="56" r="34" fill="#2b2833"/><ellipse cx="50" cy="70" rx="22" ry="14" fill="#f2b322"/><circle cx="36" cy="40" r="13" fill="#fff"/><circle cx="64" cy="40" r="13" fill="#fff"/><circle cx="38" cy="42" r="6" fill="#1d2b4f"/><circle cx="62" cy="42" r="6" fill="#1d2b4f"/><circle cx="40" cy="39" r="2" fill="#fff"/><circle cx="64" cy="39" r="2" fill="#fff"/><path d="M40 66q10 8 20 0" stroke="#1d2b4f" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="28" cy="60" r="4" fill="#ff9ec7"/><circle cx="72" cy="60" r="4" fill="#ff9ec7"/></svg>
+  <h1>Tiko y los Pompis</h1>
+  <p>El Barón Grasnido ha encerrado a los Pompis en jaulas por todo el archipiélago Mango. Recorre la playa, la selva y el volcán, rescátalos y sube a su fortaleza en las nubes.</p>
+  <ul class="keys kb">
+    <li><b>WASD / flechas</b></li><li>moverse</li>
+    <li><b>Espacio</b></li><li>saltar (mantén para más altura)</li>
+    <li><b>J o Shift</b></li><li>golpe de cola: jaulas, cajas y bichos</li>
+    <li><b>C en el aire</b></li><li>culetazo: interruptores y bichos duros</li>
+    <li><b>Q / E, ratón · R</b></li><li>girar la cámara · centrarla</li>
+    <li><b>Esc</b></li><li>pausa y mapa</li>
+  </ul>
+  <ul class="keys tch">
+    <li><b>Joystick</b></li><li>moverse</li>
+    <li><b>Saltar</b></li><li>saltar (mantén para más altura)</li>
+    <li><b>Cola</b></li><li>golpe de cola: jaulas, cajas y bichos</li>
+    <li><b>Culetazo</b></li><li>en el aire: interruptores y bichos duros</li>
+    <li><b>Arrastrar</b></li><li>girar la cámara</li>
+  </ul>
+  <p class="small" id="tStats"></p>
+  <p class="warn" id="newWarn" hidden>Se borrará tu partida guardada. ¿Seguro?</p>
+  <div class="row"><button class="go" id="bCont">Continuar</button><button class="go alt" id="bNew">¡A jugar!</button></div>
+  <p class="small" id="saveNote" hidden style="margin:14px 0 0">Este navegador no deja guardar la partida: tu progreso se perderá al cerrar la página.</p>
+</div></div>
+
+<div class="ov hide" id="panel"><div class="card wide" role="dialog" aria-labelledby="pnTitle">
+  <button class="x" id="pnClose" aria-label="Cerrar">×</button>
+  <h2 id="pnTitle" style="padding-right:50px"></h2>
+  <p id="pnSub"></p>
+  <div id="pnList"></div>
+</div></div>
+
+<div class="ov hide" id="pause"><div class="card wide" role="dialog" aria-labelledby="paTitle">
+  <div class="pgrid">
+    <div>
+      <h2 id="paTitle">Pausa</h2>
+      <p id="paStats"></p>
+      <p class="small">En el mapa: los círculos amarillos son jaulas por abrir y los verdes, Pompis rescatados. Los puntos dorados son notas; la flecha blanca eres tú.</p>
+    </div>
+    <canvas id="map" width="480" height="480" aria-label="Mapa del nivel"></canvas>
+  </div>
+  <div class="opts">
+    <button class="opt" id="opMusic"></button><button class="opt" id="opSfx"></button>
+    <button class="opt" id="opHelp"></button><button class="opt" id="opSoft"></button>
+  </div>
+  <p class="small" style="margin-top:-6px">Modo ayuda: no pierdes corazones. Cámara suave: gira más despacio y sin temblores.</p>
+  <div class="row"><button class="go" id="paGo">Seguir</button><button class="go alt sm" id="paRe">Reiniciar nivel</button><button class="go alt sm" id="paHub">Volver a la isla</button></div>
+</div></div>
+
+<div class="ov hide" id="res"><div class="card">
+  <h2 id="reTitle"></h2>
+  <div id="reRows"></div>
+  <p id="reExtra"></p>
+  <div class="row"><button class="go" id="reHub">Volver a la isla</button><button class="go alt sm" id="reAgain">Repetir nivel</button></div>
+</div></div>
+
+<div class="ov hide" id="over"><div class="card">
+  <h2>¡Te has quedado sin vidas!</h2>
+  <p>No pasa nada: los Pompis que ya rescataste siguen a salvo. Vuelves con 4 vidas.</p>
+  <div class="row"><button class="go" id="ovRetry">Intentarlo otra vez</button><button class="go alt sm" id="ovHub">Volver a la isla</button></div>
+</div></div>
+
+<div class="ov hide" id="end"><div class="card">
+  <svg class="badge" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="52" r="34" fill="#ffd84d"/><circle cx="38" cy="46" r="8" fill="#fff"/><circle cx="62" cy="46" r="8" fill="#fff"/><circle cx="39" cy="47" r="4" fill="#1d2b4f"/><circle cx="63" cy="47" r="4" fill="#1d2b4f"/><path d="M38 64q12 10 24 0" stroke="#1d2b4f" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
+  <h1>¡Lo has conseguido!</h1>
+  <p id="endP"></p>
+  <button class="go" id="endGo">Volver a la isla</button>
+</div></div>
+
+<div id="touch" hidden><div id="joy"><div id="knob"></div></div><div class="tb"><button id="bs">Cola</button><button id="bj">Saltar</button><button id="bb">Culetazo</button></div></div>
+
+<script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
+<script src="levels.js"></script>
+<script src="game.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
