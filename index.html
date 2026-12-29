@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fdcf2;font-family:'B
 .pill[hidden]{display:none}
 .pill small{font-size:15px;opacity:.75}
 .pill svg{width:24px;height:24px;flex:none;margin-top:-3px}
-#hearts{gap:2px}#hearts svg{width:28px;height:28px}#hearts svg.off{opacity:.25;filter:grayscale(1)}
+#hearts{gap:4px}#hearts svg{width:26px;height:26px}#hearts.danger{animation:dz .8s infinite}@keyframes dz{50%{background:#c0304a}}
 #bPause{pointer-events:auto;border:0;color:#fff;cursor:pointer;width:46px;height:46px;padding:0;justify-content:center}
 #bPause svg{margin:0}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -102,7 +102,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 <div id="hud" hidden>
   <div class="col">
-    <div class="pill" id="hearts" aria-label="Corazones"></div>
+    <div class="pill" id="hearts" aria-label="Gemas que llevas (tu salud)"></div>
     <div class="pill" aria-label="Vidas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8 4 1 9 6Z M18 8 20 1 15 6Z" fill="#f2b322"/><circle cx="12" cy="13" r="9" fill="#2b2833"/><circle cx="8.6" cy="10.5" r="3" fill="#fff"/><circle cx="15.4" cy="10.5" r="3" fill="#fff"/><circle cx="9" cy="11" r="1.4" fill="#1d2b4f"/><circle cx="15.8" cy="11" r="1.4" fill="#1d2b4f"/><path d="M9 16q3 2.4 6 0" stroke="#1d2b4f" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span id="lives">×4</span></div>
   </div>
   <div class="grp">
@@ -163,7 +163,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="opt" id="opMusic"></button><button class="opt" id="opSfx"></button>
     <button class="opt" id="opHelp"></button><button class="opt" id="opSoft"></button>
   </div>
-  <p class="small" style="margin-top:-6px">Modo ayuda: no pierdes corazones. Cámara suave: gira más despacio y sin temblores.</p>
+  <p class="small" style="margin-top:-6px">Modo ayuda: no pierdes gemas ni vidas. Cámara suave: gira más despacio y sin temblores.</p>
   <div class="row"><button class="go" id="paGo">Seguir</button><button class="go alt sm" id="paRe">Reiniciar nivel</button><button class="go alt sm" id="paHub">Volver a la isla</button></div>
 </div></div>
 

@@ -36,6 +36,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.hint(0,4,3,'Muévete con WASD o las flechas · la cámara te sigue sola (R la centra)','Muévete con el joystick · la cámara te sigue sola');
   L.ring(0,.8,0,3.6,10);L.line([-6.2,.8,-1],[-6.2,.8,-4],3);
   L.cage(5,0,-3);
+  L.shroom(-3,0,3.5);L.ring(-3,8.5,3.5,1.2,6);L.hint(-3,3.5,1.6,'¡Hongo saltarín! Cae encima con culetazo para volar más alto','¡Hongo saltarín! Cae encima con Culetazo para volar más alto');
   L.note(-6,.9,4);
   L.isle(0,-11,1.8,.5,'stone');L.isle(2.5,-15.5,1.8,1,'stone');L.isle(0,-20,1.8,1.5,'stone');
   L.hint(0,-6.4,2.2,'Mantén Espacio para saltar más alto','Mantén Saltar para saltar más alto');
@@ -132,7 +133,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.isle(0,0,13,0);
   L.palm(-11.5,0,-5);L.palm(11,0,-6.5);L.palm(9.5,0,8.5);L.rock(-9.5,-.2,8.5,1);
   L.goal(0,0,0,0,true);
-  L.boss('crab');
+  L.ring(0,.8,0,10.5,12);L.crate(-6,0,6);L.crate(6,0,6);L.boss('crab');
 }},
 
 '2-1':{name:'Río de Troncos',world:1,theme:'jungle',start:[0,1,3],build(L){
@@ -172,6 +173,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.isle(4,-71.5,1.5,3,'wood');L.isle(0,-75.5,1.5,4,'wood');L.isle(-4,-79.5,1.5,5,'wood');
   L.arc([3,2,-68],[4,3,-71.5],1.2,2);L.arc([4,3,-71.5],[0,4,-75.5],1.3,2);L.arc([0,4,-75.5],[-4,5,-79.5],1.3,2);
   L.note(0,6.1,-75.5);
+  L.shroom(2.6,1,1,22);L.ring(2.6,11,1,1.3,7);
   L.isle(0,-87,4,5.5);
   L.tree(-2.6,5.5,-89.2,.8);
   L.goal(0,5.5,-89);
@@ -232,7 +234,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.isle(0,0,13,0);
   L.tree(-11.5,0,-5,1.3);L.tree(11,0,-6.5,1.2);L.tree(9.8,0,8.2);L.tree(-9.6,0,8.6,.9);
   L.goal(0,0,0,0,true);
-  L.boss('toad');
+  L.ring(0,.8,0,10.5,12);L.crate(-6,0,6);L.crate(6,0,6);L.boss('toad');
 }},
 
 '3-1':{name:'Laderas de Ceniza',world:2,theme:'volcano',start:[0,1,3],build(L){
@@ -264,6 +266,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.cage(-10,9.5,-44.8);L.note(-9.6,10.5,-43.4);
   [[0,-50.75],[-3,-54.5],[0,-58.5]].forEach(([x,z])=>L.block(x,5.2,z,2.5,.6,2.5,{m:'rock',sink:true}));
   L.gem(0,6.3,-50.75);L.note(-3,6.4,-54.5);L.gem(0,6.3,-58.5);
+  L.shroom(1.2,5.5,-42.4,18);
   L.isle(0,-65,4.5,5.5,'rock');
   L.crystal(-3,5.5,-67,0xffb03a,.8);
   L.goal(0,5.5,-67.5);
@@ -309,6 +312,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.ring(40,3.3,-21,2.4,6);L.note(40,3.4,-21);
   L.isle(40,-29,1.5,3.5,'rock');L.isle(42,-33,1.5,4.5,'rock');
   L.gem(40,4.6,-29);L.gem(42,5.6,-33);
+  L.shroom(2.5,1,2.5,21);L.line([2.5,9,1],[2.5,9,4],4);
   L.isle(40,-40,4,5,'rock');
   L.crystal(43,5,-41.5,0x7af0ff,.9);
   L.goal(40,5,-42.5);
@@ -323,14 +327,14 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.isle(0,0,13,0,'rock');
   L.rock(-11,0,-5,1.4);L.rock(10.5,0,-7,1.2);L.crystal(-9.5,0,8,0xffb03a);L.crystal(9.5,0,8.5,0xffb03a,.8);
   L.goal(0,0,0,0,true);
-  L.boss('mole');
+  L.ring(0,.8,0,10.5,12);L.crate(-6,0,6);L.crate(6,0,6);L.boss('mole');
 }},
 
 'F':{name:'Fortaleza del Barón',world:3,boss:'crow',theme:'cloud',start:[0,0,9],build(L){
   L.isle(0,0,13,0,'cloud');
   [0,1,2,3,4,5].forEach(i=>{const a=i/6*PI*2+.3;L.column(Math.cos(a)*12,Math.sin(a)*12)});
   L.goal(0,0,0,0,true);
-  L.boss('crow');
+  L.ring(0,.8,0,10.5,12);L.crate(-6,0,6);L.crate(6,0,6);L.boss('crow');
 }}
 };
 })();

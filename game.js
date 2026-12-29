@@ -181,7 +181,7 @@ const POMC=[0xffd84d,0xff9ec7,0x9fe3ff,0xc6f27a,0xffb36b],GEMC=[0xff4d6d,0x3ddc8
 function pompi(c,p){if(hasA)return inst('pompi',{pompi_fur:mat(c,{roughness:.9,flatShading:false})},p);const g=grp(0,0,0,p);mk(ico(.36,1),mat(c),0,0,0,g);for(const s of[-1,1]){mk(sph(.09,10,8),mWhite,s*.13,.08,.3,g,false);mk(sph(.045,8,6),mBlack,s*.13,.08,.38,g,false);mk(bx(.12,.08,.16),mat(0xff8a3d),s*.14,-.34,.08,g)}return g}
 function gemMat(c){return mat(c,{emissive:c,emissiveIntensity:.35,roughness:.2,metalness:.1})}
 function addGem(x,y,z,o){o=o||{};const c=GEMC[LV.gems.length%5],m=mk(hasA?ag('gem'):geo('gem',()=>new THREE.OctahedronGeometry(.28,0)),gemMat(c),x,y,z,W,false);m.castShadow=true;
-  const g={m,y,taken:false,bonus:!!o.bonus,fly:o.fly||null,life:o.life||0,i:LV.gems.length};LV.gems.push(g);if(!g.bonus&&o.count!==false)LV.gemTotal++;return g}
+  const g={m,y,taken:false,bonus:!!o.bonus,fly:o.fly||null,life:o.life||0,wait:o.wait||0,i:LV.gems.length};LV.gems.push(g);if(!g.bonus&&o.count!==false)LV.gemTotal++;return g}
 function label(a,b,col){const c=document.createElement('canvas');c.width=512;c.height=150;const x=c.getContext('2d');x.fillStyle='rgba(18,38,70,.78)';
   const r=36;x.beginPath();x.moveTo(r,0);x.lineTo(512-r,0);x.quadraticCurveTo(512,0,512,r);x.lineTo(512,150-r);x.quadraticCurveTo(512,150,512-r,150);x.lineTo(r,150);x.quadraticCurveTo(0,150,0,150-r);x.lineTo(0,r);x.quadraticCurveTo(0,0,r,0);x.fill();
   x.textAlign='center';const fit=(t,w,sz,y,c)=>{let f=sz;do{x.font=`${w} ${f}px "Baloo 2", system-ui, sans-serif`;f-=2}while(x.measureText(t).width>470&&f>14);x.fillStyle=c;x.fillText(t,256,y)};fit(a,800,46,64,'#fff');fit(b,700,36,118,col);
@@ -290,6 +290,8 @@ function makeL(){
       const lv=normalLevels(i),got=lv.reduce((n,id)=>n+pompCount(id),0);
       const lb=label(i<3?`Mundo ${i+1}: ${w.name}`:w.name,open?(lv.length?`Pompis ${got} de ${lv.length*5}`:'Batalla final'):`Necesitas ${w.need} Pompis`,open?'#ffd23d':'#ff9a8a');lb.position.set(0,4.6,0);g.add(lb);
       LV.portals.push({i,g,f,pos:new V3(x,y,z),open,inside:false})},
+    shroom(x,y,z,pw){const g=grp(x,y,z);mk(cyl(.28,.36,.7,10),mat(0xfff2d8),0,.35,0,g);const cap=grp(0,.7,0,g);const cm=mat(0xff4d8a,{roughness:.5,flatShading:false});mk(sph(.85,18,10),cm,0,0,0,cap).scale.set(1,.5,1);
+      for(let i=0;i<6;i++){const a=i/6*TAU;mk(sph(.13,8,6),mWhite,Math.cos(a)*.55,.3,Math.sin(a)*.55,cap,false)}mk(sph(.16,8,6),mWhite,0,.43,0,cap,false);col(mk(cyl(.3,.3,.7,8),INVIS,0,.35,0,g,false));LV.shrooms.push({g,cap,pos:new V3(x,y,z),top:y+1.1,pw:pw||20,sq:0})},
     boss(type){LV.boss=makeBoss(type)}
   };
   return L;
@@ -298,7 +300,7 @@ function makeL(){
 function build(id){
   clearWorld();seed=7+id.length*31+id.charCodeAt(0);
   const def=LEVELS[id],th=TH[def.theme];
-  LV={id,def,th,hub:id==='hub',boss:null,solids:[],movers:[],colliders:[],gems:[],cages:[],notes:[],bells:[],hearts:[],crates:[],enemies:[],logs:[],ropes:[],switches:[],geysers:[],hints:[],fires:[],shots:[],eggs:[],portals:[],foam:[],clouds:[],anims:[],tags:{},goal:null,gemTotal:0,gemsGot:0,notesGot:0,pompNew:0,kills:0,t:0,time:0,seaY:-.6,respawn:v3(def.start),hc:0,hs:0};
+  LV={id,def,th,hub:id==='hub',boss:null,solids:[],movers:[],colliders:[],gems:[],cages:[],notes:[],bells:[],hearts:[],crates:[],enemies:[],logs:[],ropes:[],switches:[],geysers:[],hints:[],fires:[],shots:[],eggs:[],portals:[],foam:[],clouds:[],anims:[],tags:{},goal:null,gemTotal:0,gemsGot:0,carry:0,shrooms:[],notesGot:0,pompNew:0,kills:0,t:0,time:0,seaY:-.6,respawn:v3(def.start),hc:0,hs:0};
   S.background.setHex(th.sky);S.fog=new THREE.Fog(th.sky,th.fog[0],th.fog[1]);
   hemi.color.setHex(th.hemi[0]);hemi.groundColor.setHex(th.hemi[1]);hemi.intensity=th.hemi[2];sun.color.setHex(th.sun[0]);sun.intensity=th.sun[1];lantern.intensity=th.dark?1.7:0;
   const L=makeL();LV.L=L;def.build(L);
@@ -475,13 +477,14 @@ function rescue(c){c.broken=true;c.cage.visible=false;burst(c.g.position.clone()
   LV.pompNew++;SFX.free();pl.cele=.9;const n=pompCount(LV.id);toast(n<5?`¡Pompi rescatado! ${n} de 5`:'¡Los 5 Pompis de este nivel están a salvo!');hud()}
 function pressSwitch(s){s.on=true;s.btn.position.y=.12;SFX.switch();activateTag(s.tag);toast('¡Clic! Ha aparecido un camino')}
 function activateTag(t){if(LV.tags[t])return;LV.tags[t]=true;for(const s of LV.solids)if(s.tag===t){s.root.visible=true;LV.anims.push({o:s.root,t:0});(s.cm||[]).forEach(m=>LV.colliders.push(m))}}
-function hurt(src){if(pl.inv>0||mode!=='play')return;pl.inv=C.inv;SFX.hurt();shake(.35);burst(pl.p.clone().add(new V3(0,1,0)),0xff5470,8);if(!save.opt.help)pl.hearts--;
+function spill(){const n=Math.min(LV.carry,12);for(let i=0;i<n;i++){const a=i/n*TAU+rnd()*.4,sp=3+rnd()*2.5;addGem(pl.p.x,pl.p.y+1,pl.p.z,{bonus:true,life:5,wait:.7,fly:new V3(Math.cos(a)*sp,7+rnd()*3,Math.sin(a)*sp)})}LV.carry=0}
+function hurt(src){if(pl.inv>0||mode!=='play')return;pl.inv=C.inv;SFX.hurt();shake(.35);burst(pl.p.clone().add(new V3(0,1,0)),0xff5470,8);let dead=false;if(!save.opt.help&&!LV.hub){if(LV.carry>0){spill();toast('¡Se te cayeron las gemas! Recógelas rápido')}else dead=true}
   if(src){const d=new V3(pl.p.x-src.x,0,pl.p.z-src.z);if(d.lengthSq()<1e-4)d.set(0,0,1);d.normalize();pl.v.set(d.x*8,7,d.z*8);pl.lock=.25;pl.ground=null;pl.stomp=false;pl.hang=null}
-  hud();if(pl.hearts<=0)loseLife()}
+  hud();if(dead)loseLife()}
 function fallOut(){SFX.splash();burst(pl.p.clone().setY(LV.seaY+.2),LV.th.sea==='lava'?0xff7a1a:0xffffff,14,3,4);
-  if(!LV.hub&&!save.opt.help)pl.hearts--;hud();if(pl.hearts<=0){loseLife();return}
+  if(!LV.hub&&!save.opt.help){if(LV.carry>0){LV.carry=0;hud()}else{loseLife();return}}hud();
   respawnAt(pl.safe);pl.inv=C.inv;if(!LV.hub)toast(LV.th.sea==='lava'?'¡Uy, quema! Vuelves a tierra firme':LV.th.sea==='cloud'?'¡Casi te pierdes entre las nubes!':'¡Al agua! Vuelves a tierra firme')}
-function loseLife(){save.lives--;store();if(save.lives<=0){hud();gameOver();return}SFX.lose();toast('¡Pierdes una vida! Vuelves a la última campana');pl.hearts=save.maxHearts;respawnAt(LV.respawn);pl.inv=2;hud()}
+function loseLife(){save.lives--;store();if(save.lives<=0){hud();gameOver();return}SFX.lose();toast('¡Pierdes una vida! Vuelves a la última campana');respawnAt(LV.respawn);pl.inv=2;hud()}
 function respawnAt(v){pl.p.copy(v);pl.v.set(0,0,0);pl.ground=null;pl.stomp=false;pl.hang=null;pl.spin=0;pl.lock=0;camS.fy=camS.fyT=v.y}
 function shake(a){if(!save.opt.soft)camS.shake=Math.max(camS.shake,a)}
 
@@ -503,14 +506,15 @@ function fixed(dt){LV.t+=dt;if(!LV.hub)LV.time+=dt;
   for(let i=LV.eggs.length-1;i>=0;i--){const e=LV.eggs[i];e.t+=dt;const u=Math.min(1,e.t/.9);e.m.position.y=lerp(9,.3,u*u);e.mark.material.opacity=.3+u*.5;
     if(u>=1){burst(e.m.position.clone(),0xfff2a0,14,5);SFX.thud();if(hd(e.m.position,p)<1.6&&p.y<1.5)hurt(e.m.position);W.remove(e.m);W.remove(e.mark);LV.eggs.splice(i,1)}}
   for(const g of LV.gems){if(g.taken)continue;if(g.fly){g.fly.y-=20*dt;g.m.position.addScaledVector(g.fly,dt);const gy=groundAt(g.m.position.x,g.m.position.z,g.m.position.y);const fl=gy!==null?gy:LV.seaY;if(g.fly.y<0&&g.m.position.y<fl+.6){g.m.position.y=fl+.6;g.y=fl+.6;g.fly=null}}
-    if(g.bonus){g.life-=dt;if(g.life<=0){g.taken=true;g.m.visible=false}}}
+    if(g.bonus){g.wait-=dt;g.life-=dt;g.m.visible=g.life>1.2||Math.sin(g.life*25)>0;if(g.life<=0){g.taken=true;g.m.visible=false}}}
+  for(const m of LV.shrooms){m.sq=Math.max(0,m.sq-dt*3);if(pl.v.y<=0&&hd(m.pos,p)<.95&&p.y<=m.top+.15&&p.y>=m.top-.6){p.y=m.top;pl.v.y=pl.stomp?m.pw*1.3:m.pw;pl.stomp=false;pl.ground=null;pl.jumped=false;pl.airSpin=false;pl.hang=null;m.sq=1;SFX.boing();burst(new V3(m.pos.x,m.top,m.pos.z),0xff9ec7,8,3)}m.cap.scale.set(1+m.sq*.25,1-m.sq*.4,1+m.sq*.25)}
   enemyContacts();bossUpdate(dt);if(mode!=='play')return;
   // recoger y activar
-  for(const g of LV.gems){if(g.taken||g.m.position.distanceTo(c)>1.1)continue;g.taken=true;g.m.visible=false;if(!g.bonus&&!LV.hub)LV.gemsGot++;save.bank++;SFX.gem();burst(g.m.position,g.m.material.color.getHex(),5,2);
-    if(save.bank%100===0){save.lives++;SFX.life();toast('¡100 gemas: vida extra!');store()}hud()}
+  for(const g of LV.gems){if(g.taken||g.wait>0||g.m.position.distanceTo(c)>1.1)continue;g.taken=true;g.m.visible=false;if(!LV.hub)LV.carry++;if(!g.bonus&&!LV.hub)LV.gemsGot++;if(!g.bonus)save.bank++;SFX.gem();burst(g.m.position,g.m.material.color.getHex(),5,2);
+    if(!g.bonus&&save.bank%100===0){save.lives++;SFX.life();toast('¡100 gemas: vida extra!');store()}hud()}
   for(const n of LV.notes){if(n.taken||n.g.position.distanceTo(c)>1.1)continue;n.taken=true;n.g.visible=false;SFX.note(LV.notesGot);LV.notesGot++;burst(n.g.position,0xffd23d,10,3);
     if(LV.notesGot>=5){activateTag('garden');setTimeout(SFX.melody,350);toast('¡Melodía completa! Se ha abierto el jardín secreto')}else toast(`Nota musical ${LV.notesGot} de 5`);hud()}
-  for(const h of LV.hearts){if(h.taken||pl.hearts>=save.maxHearts||h.g.position.distanceTo(c)>1.1)continue;h.taken=true;h.g.visible=false;pl.hearts++;SFX.heart();hud()}
+  for(const h of LV.hearts){if(h.taken||h.g.position.distanceTo(c)>1.1)continue;h.taken=true;h.g.visible=false;save.lives++;store();SFX.life();toast('¡Corazón: vida extra!');hud()}
   for(const b of LV.bells){if(b.rung||hd(b.pos,p)>1.5||Math.abs(b.pos.y-p.y)>2)continue;b.rung=true;b.sw=1.5;LV.respawn.set(b.pos.x+.8,b.pos.y,b.pos.z);SFX.bell();toast('¡Campana! Si pierdes una vida, vuelves aquí')}
   for(const s of LV.switches)if(!s.on&&!s.hinted&&pl.ground&&hd(s.pos,p)<1.1){s.hinted=true;toast(coarse?'Pulsa Culetazo en el aire encima del interruptor':'Salta y pulsa C encima del interruptor')}
   for(const h of LV.hints)if(!h.shown&&Math.hypot(p.x-h.x,p.z-h.z)<h.r){h.shown=true;toast(h.t,4200)}
@@ -569,7 +573,7 @@ function menuCam(dt){const a=LV.t*.12;LV.t+=dt;cam.position.set(Math.sin(a)*17,7
 
 /* ---------- interfaz ---------- */
 const heartSvg=on=>`<svg viewBox="0 0 24 24" class="${on?'':'off'}"><path d="M12 21C5 15.5 2 12.3 2 8.4 2 5.4 4.4 3 7.3 3c1.9 0 3.6 1 4.7 2.5C13.1 4 14.8 3 16.7 3 19.6 3 22 5.4 22 8.4c0 3.9-3 7.1-10 12.6Z" fill="#ff5470" stroke="#fff" stroke-width="1.5"/></svg>`;
-function hud(){if(!LV)return;$('hearts').innerHTML=Array.from({length:save.maxHearts},(_,i)=>heartSvg(i<pl.hearts)).join('');$('lives').textContent='×'+save.lives;
+function hud(){if(!LV)return;$('hearts').hidden=LV.hub;$('hearts').innerHTML=`<svg viewBox="0 0 24 24"><path d="M12 2 21 9 12 22 3 9Z" fill="${LV.carry?'#ffd23d':'#ff5470'}" stroke="#fff" stroke-width="1.5"/></svg><span>${LV.carry}</span>`;$('hearts').classList.toggle('danger',!LV.carry&&!LV.hub);$('lives').textContent='×'+save.lives;
   const boss=!!LV.def.boss;$('pGems').hidden=LV.hub||boss;$('pNotes').hidden=LV.hub||boss;$('pPomp').hidden=boss;
   $('gems').textContent=LV.gemsGot;$('gemT').textContent='/'+LV.gemTotal;$('notes').textContent=LV.notesGot;
   if(LV.hub){$('pomp').textContent=totalPompis();$('pompT').textContent='/'+maxPompis()}else{$('pomp').textContent=pompCount(LV.id);$('pompT').textContent='/5'}
@@ -591,7 +595,7 @@ function openPanel(i){mode='panel';const w=WORLDS[i];$('pnTitle').textContent=i<
   const lv=normalLevels(i),got=lv.reduce((n,id)=>n+pompCount(id),0);$('pnSub').textContent=lv.length?`Pompis rescatados en este mundo: ${got} de ${lv.length*5}`:'El Barón Grasnido te espera en su fortaleza de nubes.';
   const box=$('pnList');box.textContent='';
   w.levels.forEach(id=>{const d=LEVELS[id],row=document.createElement('div');row.className='lvrow';const tx=document.createElement('div');const h=document.createElement('h3');h.textContent=(d.boss?'Jefe: ':id+' · ')+d.name;const p=document.createElement('p');
-    const g=save.gems[id];if(d.boss)p.textContent=save.bosses[id]?'Vencido':levelOpen(id)?'Te da 1 corazón máximo extra':'Termina los niveles de este mundo para desafiarlo';
+    const g=save.gems[id];if(d.boss)p.textContent=save.bosses[id]?'Vencido':levelOpen(id)?'Te da 1 vida extra':'Termina los niveles de este mundo para desafiarlo';
     else p.textContent=save.done[id]?`Pompis ${pompCount(id)}/5 · Gemas ${g?g.best:0}/${g?g.total:'?'} · Notas ${save.notes[id]||0}/5`:`Pompis ${pompCount(id)}/5 · Sin completar`;
     if(!d.boss&&pompCount(id)===5&&g&&g.best>=g.total&&(save.notes[id]||0)>=5){const s=document.createElement('span');s.className='seal';s.textContent='Sello de oro';h.appendChild(s)}
     tx.append(h,p);const b=document.createElement('button');b.className='go sm';b.textContent=levelOpen(id)?'Jugar':'Cerrado';b.disabled=!levelOpen(id);b.onclick=()=>startLevel(id);row.append(tx,b);box.appendChild(row)});
@@ -622,11 +626,11 @@ function drawMap(){const c=$('map'),x=c.getContext('2d'),w=c.width,h=c.height;x.
   const px=X(pl.p.x),pz=Z(pl.p.z),f=pl.face;x.fillStyle='#fff';x.beginPath();x.moveTo(px+Math.sin(f)*9,pz+Math.cos(f)*9);x.lineTo(px+Math.sin(f+2.5)*6,pz+Math.cos(f+2.5)*6);x.lineTo(px+Math.sin(f-2.5)*6,pz+Math.cos(f-2.5)*6);x.closePath();x.fill()}
 function finishLevel(){if(mode!=='play')return;mode='results';SFX.win();const id=LV.id,d=LV.def;save.done[id]=true;
   const g=save.gems[id]||{best:0,total:LV.gemTotal};g.best=Math.max(g.best,LV.gemsGot);g.total=LV.gemTotal;save.gems[id]=g;save.notes[id]=Math.max(save.notes[id]||0,LV.notesGot);
-  let extra='';if(d.boss&&!save.bosses[id]){save.bosses[id]=true;if(save.maxHearts<5){save.maxHearts++;extra='¡Ganas 1 corazón máximo extra!'}}store();
+  let extra='';if(d.boss&&!save.bosses[id]){save.bosses[id]=true;save.lives++;extra='¡Ganas 1 vida extra!'}store();
   if(id==='F'){showEnding();return}
   const s=Math.round(LV.time),tm=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   $('reTitle').textContent=d.boss?`¡Has vencido a ${d.name}!`:'¡Nivel completado!';
-  const rows=d.boss?[['Tiempo',tm],['Corazones máximos',save.maxHearts]]:[['Pompis',`${pompCount(id)} de 5${LV.pompNew?` (+${LV.pompNew})`:''}`],['Gemas',`${LV.gemsGot} de ${LV.gemTotal}`],['Notas musicales',`${LV.notesGot} de 5`],['Bichos vencidos',LV.kills],['Tiempo',tm]];
+  const rows=d.boss?[['Tiempo',tm],['Vidas',save.lives]]:[['Pompis',`${pompCount(id)} de 5${LV.pompNew?` (+${LV.pompNew})`:''}`],['Gemas',`${LV.gemsGot} de ${LV.gemTotal}`],['Notas musicales',`${LV.notesGot} de 5`],['Bichos vencidos',LV.kills],['Tiempo',tm]];
   const box=$('reRows');box.textContent='';rows.forEach(([k,v])=>{const r=document.createElement('div');r.className='rrow';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=v;r.append(a,b);box.appendChild(r)});
   const seal=!d.boss&&pompCount(id)===5&&LV.gemsGot>=LV.gemTotal&&LV.notesGot>=5;
   $('reExtra').textContent=extra||(seal?'¡Nivel al 100 %: sello de oro!':!d.boss&&pompCount(id)<5?'Aún quedan Pompis en este nivel. ¡Vuelve a buscarlos!':'');
@@ -653,7 +657,7 @@ function frame(now){requestAnimationFrame(frame);let dt=(now-last)/1000;last=now
   R.render(S,cam)}
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h);cam.aspect=w/h;cam.fov=w/h<.8?72:60;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-window.__tiko={start:startLevel,hub:enterHub,get LV(){return LV},pl,save,get mode(){return mode},fixed};
+window.__tiko={start:startLevel,hub:enterHub,hurt:()=>hurt(null),get LV(){return LV},pl,save,get mode(){return mode},fixed};
 const go=()=>{buildTiko();build('hub');resetPlayer(v3(LEVELS.hub.start),PI);showTitle();requestAnimationFrame(frame)};
 const fr=document.fonts&&document.fonts.ready;Promise.all([fr?Promise.race([fr,new Promise(r=>setTimeout(r,1500))]):0,loadAssets()]).then(go);
 })();
