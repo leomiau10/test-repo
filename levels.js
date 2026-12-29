@@ -14,9 +14,9 @@ window.TIKO_THEMES={
 
 window.TIKO_WORLDS=[
   {name:'Archipiélago Mango',need:0,levels:['1-1','1-2','1-J'],c:0xff6b4a},
-  {name:'Selva Musgosa',need:8,levels:['2-1','2-2','2-J'],c:0x3fae4f},
-  {name:'Volcán Ceniza',need:16,levels:['3-1','3-2','3-J'],c:0xff8a3d},
-  {name:'Fortaleza del Barón',need:24,levels:['F'],c:0x9b7bff}
+  {name:'Selva Musgosa',need:10,levels:['2-1','2-2','2-J'],c:0x3fae4f},
+  {name:'Volcán Ceniza',need:20,levels:['3-1','3-2','3-J'],c:0xff8a3d},
+  {name:'Fortaleza del Barón',need:28,levels:['F'],c:0x9b7bff}
 ];
 
 window.TIKO_LEVELS={
@@ -61,8 +61,8 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.crate(-1.5,1.5,-54,'heart');
   L.line([-4,2.3,-45],[4,2.3,-45],5);L.line([4.8,2.3,-46.5],[4.8,2.3,-51.5],3);
   L.block(-8.5,2.4,-50,2.2,.8,2.2,{c:0xff8a3d});
-  L.block(-11.5,3.6,-52,2,.8,2,{c:0x3db5ff});
-  L.block(-14.5,4.8,-50,2,.8,2,{c:0xff5fa2});
+  L.block(-11.5,3.6,-52,2,.8,2,{c:0x3db5ff,fall:true});
+  L.block(-14.5,4.8,-50,2,.8,2,{c:0xff5fa2,fall:true});
   L.block(-18,5,-50,3.5,.8,3.5,{m:'stone'});
   L.gem(-8.5,3.6,-50);L.gem(-11.5,4.8,-52);L.gem(-14.5,6,-50);
   L.cage(-18,5.4,-50);
@@ -80,6 +80,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.tree(18,3.5,-72.8,.7);
   L.cage(16.5,3.5,-71);
   L.ring(16.5,4.3,-71,1.8,6);
+  L.lockcage(-4,0,-4.2);L.key(-18,6.9,-51.6);
 }},
 
 '1-2':{name:'Puentes Colgantes',world:0,theme:'beach',start:[0,1,3],build(L){
@@ -97,6 +98,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.beetle([-3,1.5,-24],[3,1.5,-24]);
   L.crate(-3,1.5,-27);L.crate(-1.9,1.5,-27.6);
   L.cage(2.5,1.5,-27.5);
+  L.hint(29,-29,1.6,'¡Cuidado! Los bloques de colores se caen si te quedas encima','¡Cuidado! Los bloques de colores se caen si te quedas encima');
   L.planks(5.3,-24,18.8,-24,1.5,9);
   L.line([6,2.3,-24],[18,2.3,-24],6);
   L.block(21.7,1.2,-24,3,.6,3,{m:'wood',move:{z:3,s:.8}});
@@ -108,8 +110,8 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.crate(29,2,-20.3,'heart');
   L.ring(29,2.8,-24,2.2,6);
   L.block(29,2.6,-30.5,2,.8,2,{c:0xff8a3d});
-  L.block(29,3.8,-33.5,2,.8,2,{c:0x3db5ff});
-  L.block(31.5,5,-35.5,2,.8,2,{c:0xff5fa2});
+  L.block(29,3.8,-33.5,2,.8,2,{c:0x3db5ff,fall:true});
+  L.block(31.5,5,-35.5,2,.8,2,{c:0xff5fa2,fall:true});
   L.block(31.5,5.2,-39.5,3,.8,3,{m:'stone'});
   L.gem(29,3.8,-30.5);L.gem(29,5,-33.5);L.gem(31.5,6.2,-35.5);
   L.cage(31.5,5.6,-39.5);
@@ -127,6 +129,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.isle(56,-38,3,4.5);
   L.cage(56,4.5,-38.5);
   L.ring(56,5.3,-38,1.8,5);
+  L.lockcage(3.5,1,-3);L.key(31.5,6.9,-38.4);
 }},
 
 '1-J':{name:'Rey Tenazón',world:0,boss:'crab',theme:'beach',start:[0,0,9],build(L){
@@ -182,6 +185,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.isle(13,-87,3,5.5);
   L.cage(13,5.5,-87);
   L.ring(13,6.3,-87,1.8,5);
+  L.lockcage(3.5,1,-3.8);L.key(-4,6.8,-79.5);
 }},
 
 '2-2':{name:'Copas de los Árboles',world:1,theme:'jungle',start:[0,6,2],build(L){
@@ -228,6 +232,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.disc(-39.5,-75.5,3,12);
   L.cage(-39.5,12,-75.5);
   L.ring(-39.5,12.8,-75.5,1.8,5);
+  L.lockcage(2.5,6,-2.5);L.key(-13,11.9,-58.1);
 }},
 
 '2-J':{name:'Gran Sapo Bombo',world:1,boss:'toad',theme:'jungle',start:[0,0,9],build(L){
@@ -275,6 +280,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.isle(13,-65,3,5.5,'rock');
   L.cage(13,5.5,-65);
   L.ring(13,6.3,-65,1.8,5);
+  L.lockcage(-3,1,-2.6);L.key(-10,10.9,-45.5);
 }},
 
 '3-2':{name:'Minas Brillantes',world:2,theme:'cave',start:[0,1,3],build(L){
@@ -321,6 +327,7 @@ hub:{name:'Bahía Mango',theme:'beach',start:[0,0,8],build(L){
   L.isle(27,-40,3,5,'rock');
   L.cage(27,5,-40);L.crystal(25,5,-41.5,0xffd23d,.7);
   L.ring(27,5.8,-40,1.8,5);
+  L.lockcage(2,1,-4.5);L.key(23,7.5,-32.3);
 }},
 
 '3-J':{name:'Topo Brasas',world:2,boss:'mole',theme:'volcano',start:[0,0,9],build(L){

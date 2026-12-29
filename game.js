@@ -21,7 +21,7 @@ const store=()=>{if(!canSave)return;try{localStorage.setItem(SK,JSON.stringify(s
 const pompCount=id=>(save.pompis[id]||[]).filter(Boolean).length;
 const totalPompis=()=>Object.keys(save.pompis).reduce((n,k)=>n+pompCount(k),0);
 const normalLevels=w=>WORLDS[w].levels.filter(id=>!LEVELS[id].boss);
-const maxPompis=()=>WORLDS.reduce((n,w,i)=>n+normalLevels(i).length*5,0);
+const maxPompis=()=>WORLDS.reduce((n,w,i)=>n+normalLevels(i).length*6,0);
 const worldOpen=i=>totalPompis()>=WORLDS[i].need;
 const levelOpen=id=>{const d=LEVELS[id];if(!worldOpen(d.world))return false;return !d.boss||normalLevels(d.world).every(x=>save.done[x])};
 const hasProgress=()=>Object.keys(save.done).length>0||totalPompis()>0;
@@ -30,13 +30,13 @@ function resetSave(){for(const k of['pompis','gems','notes','done','bosses'])sav
 /* ---------- render ---------- */
 const cv=$('c');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
-R.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));
+R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const S=new THREE.Scene();S.background=new THREE.Color(0x8fdcf2);
 const cam=new THREE.PerspectiveCamera(60,1,.1,420);
 const hemi=new THREE.HemisphereLight(0xffffff,0x445533,.8);S.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0cc,.95);sun.castShadow=true;
-const SMS=coarse?1024:2048;sun.shadow.mapSize.set(SMS,SMS);
+const SMS=2048;sun.shadow.mapSize.set(SMS,SMS);
 Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:120});sun.shadow.bias=-.0006;
 S.add(sun,sun.target);
 const lantern=new THREE.PointLight(0xffc77a,0,14,1.3);S.add(lantern);
@@ -234,14 +234,16 @@ function makeL(){
       const mesh=mk(new THREE.BoxGeometry(w,h,d),m,x,y,z);
       if(o.m==='grass')mk(bx(1,1,1),M.grass,0,h/2-.15,0,mesh).scale.set(w+.2,.4,d+.2);
       if(o.sink){const v=mat(0xffa03a,{emissive:0xff6a00,emissiveIntensity:1});mk(bx(1,1,1),v,0,h/2+.01,0,mesh,false).scale.set(w*.75,.02,.08);mk(bx(1,1,1),v,0,h/2+.01,0,mesh,false).scale.set(.08,.02,d*.7)}
-      const s=sol({k:'b',x,y,z,w,h,d,top:y+h/2,bot:y-h/2,mesh,root:mesh,cm:o.crate?[]:[mesh],tag:o.tag||null,move:o.move||null,sink:!!o.sink,base:[x,y,z],dx:0,dy:0,dz:0,sy:0,st:0,idle:0,stood:false,crate:o.crate||null});
-      if(s.move||s.sink)LV.movers.push(s);return s},
+      const s=sol({k:'b',x,y,z,w,h,d,top:y+h/2,bot:y-h/2,mesh,root:mesh,cm:o.crate?[]:[mesh],tag:o.tag||null,move:o.move||null,sink:!!o.sink,fall:!!o.fall,vy:0,gone:0,base:[x,y,z],dx:0,dy:0,dz:0,sy:0,st:0,idle:0,stood:false,crate:o.crate||null});
+      if(s.move||s.sink||s.fall)LV.movers.push(s);return s},
     planks(x0,z0,x1,z1,top,n,w){w=w||2.2;const alongX=Math.abs(x1-x0)>Math.abs(z1-z0),len=alongX?Math.abs(x1-x0):Math.abs(z1-z0),gap=.22,pk=(len-gap*(n-1))/n;
       for(let i=0;i<n;i++){const t=(pk/2+i*(pk+gap))/len;L.block(lerp(x0,x1,t),top-.18,lerp(z0,z1,t),alongX?pk:w,.36,alongX?w:pk,{c:i%2?th.wood:shade(th.wood,.88)})}},
     gem(x,y,z){return addGem(x,y,z)},
     line(a,b,n){for(let i=0;i<n;i++){const t=n>1?i/(n-1):.5;addGem(lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t))}},
     ring(x,y,z,r,n){for(let i=0;i<n;i++){const a=i/n*TAU;addGem(x+Math.cos(a)*r,y,z+Math.sin(a)*r)}},
     arc(a,b,h,n){for(let i=1;i<=n;i++){const t=i/(n+1);addGem(lerp(a[0],b[0],t),lerp(a[1],b[1],t)+.8+4*h*t*(1-t),lerp(a[2],b[2],t))}},
+    key(x,y,z){const g=grp(x,y,z);const m=mat(0xffc93c,{metalness:.6,roughness:.3,emissive:0x8a6000,emissiveIntensity:.5});mk(tor(.2,.06,8,18),m,0,.25,0,g);mk(cyl(.05,.05,.55,6),m,0,-.15,0,g);mk(bx(.18,.07,.06),m,.09,-.35,0,g);mk(bx(.14,.07,.06),m,.07,-.2,0,g);LV.keys.push({g,y,taken:false})},
+    lockcage(x,y,z){const c=L.cage(x,y,z);c.locked=true;if(!c.broken){const lm=mat(0xffc93c,{metalness:.6,roughness:.3});c.lock=grp(0,.7,.82,c.g);mk(bx(.4,.34,.14),lm,0,0,0,c.lock);mk(tor(.12,.04,6,12,PI),lm,0,.17,0,c.lock);c.g.traverse(o=>{if(o.isMesh&&(o.material===mBar||o.material.name==='metal'))o.material=lm})}return c},
     cage(x,y,z){const i=LV.cages.length,c={i,g:grp(x,y,z),broken:false,rt:0,done:false};
       if(hasA){const m=inst('cage',null,c.g);m.rotation.y=Math.atan2(-x,-z);c.cage=nd(m,'cage_top')}else{c.cage=grp(0,0,0,c.g);
       mk(cyl(.75,.8,.18,16),mat(0xc58b4e),0,.09,0,c.g);mk(cone(.85,.5,16),mat(0xc58b4e),0,1.55,0,c.cage);
@@ -288,7 +290,7 @@ function makeL(){
       else{mk(tor(1.3,.2,8,32),mat(w.c),0,0,0,f);for(let k=0;k<8;k++){const a=k/8*TAU;mk(sph(.36,10,8),mat(open?w.c:0x8a8f9a),Math.cos(a)*1.7,Math.sin(a)*1.7,0,f)}}
       const dm=new THREE.MeshBasicMaterial({color:open?0xffd23d:0x6a7080,transparent:true,opacity:.8,side:THREE.DoubleSide});dm.userData.own=true;mk(new THREE.CircleGeometry(1.15,28),dm,0,0,0,f,false);if(!hasA)mk(cyl(.15,.2,1.2,6),M.grass,0,.6,0,g);
       const lv=normalLevels(i),got=lv.reduce((n,id)=>n+pompCount(id),0);
-      const lb=label(i<3?`Mundo ${i+1}: ${w.name}`:w.name,open?(lv.length?`Pompis ${got} de ${lv.length*5}`:'Batalla final'):`Necesitas ${w.need} Pompis`,open?'#ffd23d':'#ff9a8a');lb.position.set(0,4.6,0);g.add(lb);
+      const lb=label(i<3?`Mundo ${i+1}: ${w.name}`:w.name,open?(lv.length?`Pompis ${got} de ${lv.length*6}`:'Batalla final'):`Necesitas ${w.need} Pompis`,open?'#ffd23d':'#ff9a8a');lb.position.set(0,4.6,0);g.add(lb);
       LV.portals.push({i,g,f,pos:new V3(x,y,z),open,inside:false})},
     shroom(x,y,z,pw){const g=grp(x,y,z);mk(cyl(.28,.36,.7,10),mat(0xfff2d8),0,.35,0,g);const cap=grp(0,.7,0,g);const cm=mat(0xff4d8a,{roughness:.5,flatShading:false});mk(sph(.85,18,10),cm,0,0,0,cap).scale.set(1,.5,1);
       for(let i=0;i<6;i++){const a=i/6*TAU;mk(sph(.13,8,6),mWhite,Math.cos(a)*.55,.3,Math.sin(a)*.55,cap,false)}mk(sph(.16,8,6),mWhite,0,.43,0,cap,false);col(mk(cyl(.3,.3,.7,8),INVIS,0,.35,0,g,false));LV.shrooms.push({g,cap,pos:new V3(x,y,z),top:y+1.1,pw:pw||20,sq:0})},
@@ -300,7 +302,7 @@ function makeL(){
 function build(id){
   clearWorld();seed=7+id.length*31+id.charCodeAt(0);
   const def=LEVELS[id],th=TH[def.theme];
-  LV={id,def,th,hub:id==='hub',boss:null,solids:[],movers:[],colliders:[],gems:[],cages:[],notes:[],bells:[],hearts:[],crates:[],enemies:[],logs:[],ropes:[],switches:[],geysers:[],hints:[],fires:[],shots:[],eggs:[],portals:[],foam:[],clouds:[],anims:[],tags:{},goal:null,gemTotal:0,gemsGot:0,carry:0,shrooms:[],notesGot:0,pompNew:0,kills:0,t:0,time:0,seaY:-.6,respawn:v3(def.start),hc:0,hs:0};
+  LV={id,def,th,hub:id==='hub',boss:null,solids:[],movers:[],colliders:[],gems:[],cages:[],notes:[],bells:[],hearts:[],crates:[],enemies:[],logs:[],ropes:[],switches:[],geysers:[],hints:[],fires:[],shots:[],eggs:[],portals:[],foam:[],clouds:[],anims:[],tags:{},goal:null,gemTotal:0,gemsGot:0,carry:0,shrooms:[],keys:[],hasKey:false,notesGot:0,pompNew:0,kills:0,t:0,time:0,seaY:-.6,respawn:v3(def.start),hc:0,hs:0};
   S.background.setHex(th.sky);S.fog=new THREE.Fog(th.sky,th.fog[0],th.fog[1]);
   hemi.color.setHex(th.hemi[0]);hemi.groundColor.setHex(th.hemi[1]);hemi.intensity=th.hemi[2];sun.color.setHex(th.sun[0]);sun.intensity=th.sun[1];lantern.intensity=th.dark?1.7:0;
   const L=makeL();LV.L=L;def.build(L);
@@ -426,6 +428,7 @@ function nudgeIn(s,p){if(s.k==='c'){const dx=p.x-s.x,dz=p.z-s.z,d=Math.hypot(dx,
 function updMovers(dt){for(const s of LV.movers){let x=s.base[0],y=s.base[1],z=s.base[2];
   if(s.move){const m=s.move,a=Math.sin(LV.t*(m.s||1)+(m.ph||0));x+=(m.x||0)*a;y+=(m.y||0)*a;z+=(m.z||0)*a}
   if(s.sink){if(s.stood){s.st+=dt;s.idle=0;if(s.st>.3)s.sy-=1.2*dt}else{s.idle+=dt;if(s.idle>3){s.sy=Math.min(0,s.sy+2*dt);if(s.sy===0)s.st=0}}s.stood=false;y+=s.sy+(s.st>0&&s.st<.3?Math.sin(LV.t*60)*.03:0)}
+  if(s.fall){if(s.gone>0){s.gone-=dt;if(s.gone<=0){s.sy=0;s.vy=0;s.st=0;s.off=false;s.mesh.visible=true}}else{if(s.stood||s.st>0)s.st+=dt;if(s.st>.55){s.vy-=22*dt;s.sy+=s.vy*dt;if(s.sy<-14){s.off=true;s.mesh.visible=false;s.gone=2.5}}}s.stood=false;y+=s.sy+(s.st>0&&s.st<.55?Math.sin(LV.t*70)*.04:0)}
   s.dx=x-s.x;s.dy=y-s.y;s.dz=z-s.z;s.x=x;s.y=y;s.z=z;s.top=y+s.h/2;s.bot=y-s.h/2;s.mesh.position.set(x,y,z)}}
 function stepPlayer(dt){const p=pl.p;
   pl.buf-=dt;pl.spinReq-=dt;pl.stompReq-=dt;pl.spin-=dt;pl.spinCd-=dt;pl.inv-=dt;pl.slow-=dt;pl.relT-=dt;pl.lock-=dt;
@@ -435,6 +438,12 @@ function stepPlayer(dt){const p=pl.p;
     if(Math.abs(dot)>.1)pl.face=Math.atan2(r.dir.x*Math.sign(dot),r.dir.z*Math.sign(dot));
     if(pl.buf>0){pl.buf=0;pl.hang=null;pl.relT=.35;pl.v.set(inp.mx*4,9,inp.mz*4);pl.jumped=true;SFX.jump()}else if(pl.stompReq>0||pl.spinReq>0){pl.stompReq=pl.spinReq=0;pl.hang=null;pl.relT=.5}
     return}
+  if(pl.ledge){const L_=pl.ledge;p.y=L_.top-1.25;pl.v.set(0,0,0);pl.face=L_.face;
+    if(!act(L_)||L_.fall&&L_.st>.55){pl.ledge=null;pl.relT=.4}
+    else if(pl.buf>0){pl.buf=0;pl.ledge=null;pl.relT=.4;pl.v.y=C.jumpV*.95;pl.jumped=true;pl.climb={dx:Math.sin(L_.face)*4.5,dz:Math.cos(L_.face)*4.5,t:.32};SFX.jump()}
+    else if(pl.stompReq>0||inp.mz*Math.cos(L_.face)+inp.mx*Math.sin(L_.face)<-.6){pl.stompReq=0;pl.ledge=null;pl.relT=.45}
+    return}
+  if(pl.climb){pl.climb.t-=dt;p.x+=pl.climb.dx*dt;p.z+=pl.climb.dz*dt;if(pl.climb.t<=0)pl.climb=null}
   if(pl.lock<=0){const tx=inp.mx*C.maxV,tz=inp.mz*C.maxV,k=pl.ground?1:C.air,dvx=tx-pl.v.x,dvz=tz-pl.v.z,dl=Math.hypot(dvx,dvz),rate=(Math.hypot(tx,tz)>.1?C.acc:C.dec)*k*dt;
     if(dl<=rate){pl.v.x=tx;pl.v.z=tz}else{pl.v.x+=dvx/dl*rate;pl.v.z+=dvz/dl*rate}}
   if(pl.stomp){pl.v.x=pl.v.z=0}
@@ -451,10 +460,13 @@ function stepPlayer(dt){const p=pl.p;
   else for(const s of LV.solids)if(act(s)&&p.y+C.H<=s.bot+.02&&ny+C.H>s.bot&&inside(s,p.x,p.z,C.RAD*.6)){pl.v.y=0;ny=p.y;pl.jumped=false;if(s.crate)breakCrate(s)}
   if(land&&land.crate&&pl.stomp){breakCrate(land);land=null}
   if(land){const fv=pl.v.y;ny=lt;pl.v.y=0;if(!inside(land,p.x,p.z,0))nudgeIn(land,p);if(!pl.ground)onLand(fv);
-    if(land.sink)land.stood=true;if(!land.move&&!land.sink&&!land.crate&&inside(land,p.x,p.z,-.8))pl.safe.set(p.x,lt,p.z)}
+    if(land.sink||land.fall)land.stood=true;if(!land.move&&!land.sink&&!land.fall&&!land.crate&&inside(land,p.x,p.z,-.8))pl.safe.set(p.x,lt,p.z)}
   pl.ground=land;p.y=ny;
   if(!pl.ground&&pl.relT<=0)for(const r of LV.ropes){const h=new V3(p.x,p.y+1.6,p.z),ab=r.b.clone().sub(r.a),t=clamp(h.clone().sub(r.a).dot(ab)/ab.lengthSq(),0,1),c=r.a.clone().addScaledVector(ab,t);
     if(Math.hypot(h.x-c.x,h.z-c.z)<.7&&Math.abs(h.y-c.y)<.6){pl.hang=r;pl.hangT=t;pl.v.set(0,0,0);pl.stomp=false;pl.jumped=false;pl.airSpin=false;SFX.rope();break}}
+  if(!pl.ground&&!pl.ledge&&!pl.stomp&&pl.v.y<0&&pl.relT<=0)for(const s of LV.solids){if(!act(s)||s.crate||s.sink)continue;const d=s.top-p.y;if(d<.9||d>1.45)continue;
+    if(inside(s,p.x,p.z,0)||!inside(s,p.x,p.z,.55))continue;let nx,nz;if(s.k==='c'){nx=s.x-p.x;nz=s.z-p.z}else{const ex=Math.abs(p.x-s.x)-s.w/2,ez=Math.abs(p.z-s.z)-s.d/2;if(ex>ez){nx=s.x-p.x>0?1:-1;nz=0}else{nx=0;nz=s.z-p.z>0?1:-1}}
+    const fa=Math.atan2(nx,nz);if(inp.mag>.3&&Math.cos(Math.atan2(inp.mx,inp.mz)-fa)<0)continue;pl.ledge=s;s.st=s.st||0;pl.face=fa;s.face=fa;pl.ledge.face=fa;pl.jumped=false;pl.airSpin=false;SFX.rope();break}
   if(p.y<LV.seaY-1.4)fallOut()}
 function onLand(fv){pl.jumped=false;pl.airSpin=false;if(fv<-10)pl.sq=.15;if(pl.stomp){pl.stomp=false;stompImpact()}else if(fv<-6){SFX.land();burst(pl.p.clone().add(new V3(0,.1,0)),0xffffff,4,1.5,1,.7)}}
 function stompImpact(){SFX.stomp();shake(.25);const p=pl.p;burst(p.clone().add(new V3(0,.2,0)),0xffffff,12,5,1.5,.9);
@@ -465,7 +477,7 @@ function stompImpact(){SFX.stomp();shake(.25);const p=pl.p;burst(p.clone().add(n
 function spinHits(){const p=pl.p,c=new V3(p.x,p.y+.6,p.z);
   for(const e of LV.enemies){if(!e.alive)continue;const dy=e.pos.y+e.h/2-(p.y+.6);if(hd(e.pos,p)<C.spinR+e.r*.5&&Math.abs(dy)<1.4)ET[e.type].spin(e)}
   for(const s of LV.crates)if(!s.off&&Math.hypot(p.x-s.x,p.z-s.z)<1.7&&Math.abs(s.y-(p.y+.5))<1.2)breakCrate(s);
-  for(const cg of LV.cages)if(!cg.broken&&hd(cg.g.position,p)<2.1&&Math.abs(cg.g.position.y-p.y)<1.6)rescue(cg);
+  for(const cg of LV.cages)if(!cg.broken&&hd(cg.g.position,p)<2.1&&Math.abs(cg.g.position.y-p.y)<1.6){if(cg.locked&&!LV.hasKey){if(!cg.hinted){cg.hinted=true;toast('Jaula de oro: busca la llave escondida en el nivel')}}else rescue(cg)}
   for(const s of LV.shots)if(s.kind==='coco'&&!s.ref&&s.owner&&s.m.position.distanceTo(c)<1.8)reflect(s);
   const B=LV.boss;if(B&&B.vuln&&hd(B.pos,p)<B.r+1.7&&Math.abs(B.pos.y+B.h/2-c.y)<B.h)bossHit()}
 function enemyContacts(){const p=pl.p;for(const e of LV.enemies){if(!e.alive)continue;const d=hd(e.pos,p);if(d>e.r+.38||p.y>e.pos.y+e.h||p.y+1.3<e.pos.y)continue;
@@ -473,19 +485,19 @@ function enemyContacts(){const p=pl.p;for(const e of LV.enemies){if(!e.alive)con
   if(ET[e.type].harm(e))hurt(e.pos)}}
 function breakCrate(s){if(s.off)return;s.off=true;s.mesh.visible=false;SFX.crate();burst(new V3(s.x,s.y,s.z),0xc58b4e,12,4);
   if(s.crate==='heart')LV.L.heart(s.x,s.y+.3,s.z);else for(let i=0;i<3;i++){const a=i/3*TAU+rnd();addGem(s.x,s.y+.3,s.z,{count:false,fly:new V3(Math.cos(a)*2,6,Math.sin(a)*2)})}}
-function rescue(c){c.broken=true;c.cage.visible=false;burst(c.g.position.clone().add(new V3(0,.8,0)),0x9a6b3c,14,5);const a=save.pompis[LV.id]||(save.pompis[LV.id]=[false,false,false,false,false]);a[c.i]=true;store();
-  LV.pompNew++;SFX.free();pl.cele=.9;const n=pompCount(LV.id);toast(n<5?`¡Pompi rescatado! ${n} de 5`:'¡Los 5 Pompis de este nivel están a salvo!');hud()}
+function rescue(c){c.broken=true;c.cage.visible=false;if(c.lock)c.lock.visible=false;burst(c.g.position.clone().add(new V3(0,.8,0)),0x9a6b3c,14,5);const a=save.pompis[LV.id]||(save.pompis[LV.id]=[false,false,false,false,false,false]);a[c.i]=true;store();
+  LV.pompNew++;SFX.free();pl.cele=.9;const n=pompCount(LV.id);toast(n<6?`¡Pompi rescatado! ${n} de 6`:'¡Los 6 Pompis de este nivel están a salvo!');hud()}
 function pressSwitch(s){s.on=true;s.btn.position.y=.12;SFX.switch();activateTag(s.tag);toast('¡Clic! Ha aparecido un camino')}
 function activateTag(t){if(LV.tags[t])return;LV.tags[t]=true;for(const s of LV.solids)if(s.tag===t){s.root.visible=true;LV.anims.push({o:s.root,t:0});(s.cm||[]).forEach(m=>LV.colliders.push(m))}}
 function spill(){const n=Math.min(LV.carry,12);for(let i=0;i<n;i++){const a=i/n*TAU+rnd()*.4,sp=3+rnd()*2.5;addGem(pl.p.x,pl.p.y+1,pl.p.z,{bonus:true,life:5,wait:.7,fly:new V3(Math.cos(a)*sp,7+rnd()*3,Math.sin(a)*sp)})}LV.carry=0}
 function hurt(src){if(pl.inv>0||mode!=='play')return;pl.inv=C.inv;SFX.hurt();shake(.35);burst(pl.p.clone().add(new V3(0,1,0)),0xff5470,8);let dead=false;if(!save.opt.help&&!LV.hub){if(LV.carry>0){spill();toast('¡Se te cayeron las gemas! Recógelas rápido')}else dead=true}
-  if(src){const d=new V3(pl.p.x-src.x,0,pl.p.z-src.z);if(d.lengthSq()<1e-4)d.set(0,0,1);d.normalize();pl.v.set(d.x*8,7,d.z*8);pl.lock=.25;pl.ground=null;pl.stomp=false;pl.hang=null}
+  if(src){const d=new V3(pl.p.x-src.x,0,pl.p.z-src.z);if(d.lengthSq()<1e-4)d.set(0,0,1);d.normalize();pl.v.set(d.x*8,7,d.z*8);pl.lock=.25;pl.ground=null;pl.stomp=false;pl.hang=null;pl.ledge=null}
   hud();if(dead)loseLife()}
 function fallOut(){SFX.splash();burst(pl.p.clone().setY(LV.seaY+.2),LV.th.sea==='lava'?0xff7a1a:0xffffff,14,3,4);
   if(!LV.hub&&!save.opt.help){if(LV.carry>0){LV.carry=0;hud()}else{loseLife();return}}hud();
   respawnAt(pl.safe);pl.inv=C.inv;if(!LV.hub)toast(LV.th.sea==='lava'?'¡Uy, quema! Vuelves a tierra firme':LV.th.sea==='cloud'?'¡Casi te pierdes entre las nubes!':'¡Al agua! Vuelves a tierra firme')}
 function loseLife(){save.lives--;store();if(save.lives<=0){hud();gameOver();return}SFX.lose();toast('¡Pierdes una vida! Vuelves a la última campana');respawnAt(LV.respawn);pl.inv=2;hud()}
-function respawnAt(v){pl.p.copy(v);pl.v.set(0,0,0);pl.ground=null;pl.stomp=false;pl.hang=null;pl.spin=0;pl.lock=0;camS.fy=camS.fyT=v.y}
+function respawnAt(v){pl.ledge=null;pl.climb=null;pl.p.copy(v);pl.v.set(0,0,0);pl.ground=null;pl.stomp=false;pl.hang=null;pl.spin=0;pl.lock=0;camS.fy=camS.fyT=v.y}
 function shake(a){if(!save.opt.soft)camS.shake=Math.max(camS.shake,a)}
 
 /* ---------- actualización por paso fijo ---------- */
@@ -514,6 +526,7 @@ function fixed(dt){LV.t+=dt;if(!LV.hub)LV.time+=dt;
     if(!g.bonus&&save.bank%100===0){save.lives++;SFX.life();toast('¡100 gemas: vida extra!');store()}hud()}
   for(const n of LV.notes){if(n.taken||n.g.position.distanceTo(c)>1.1)continue;n.taken=true;n.g.visible=false;SFX.note(LV.notesGot);LV.notesGot++;burst(n.g.position,0xffd23d,10,3);
     if(LV.notesGot>=5){activateTag('garden');setTimeout(SFX.melody,350);toast('¡Melodía completa! Se ha abierto el jardín secreto')}else toast(`Nota musical ${LV.notesGot} de 5`);hud()}
+  for(const k of LV.keys){if(k.taken||k.g.position.distanceTo(c)>1.2)continue;k.taken=true;k.g.visible=false;LV.hasKey=true;SFX.life();burst(k.g.position,0xffd23d,16,4);toast('¡Llave de oro! Ya puedes abrir la jaula dorada');hud()}
   for(const h of LV.hearts){if(h.taken||h.g.position.distanceTo(c)>1.1)continue;h.taken=true;h.g.visible=false;save.lives++;store();SFX.life();toast('¡Corazón: vida extra!');hud()}
   for(const b of LV.bells){if(b.rung||hd(b.pos,p)>1.5||Math.abs(b.pos.y-p.y)>2)continue;b.rung=true;b.sw=1.5;LV.respawn.set(b.pos.x+.8,b.pos.y,b.pos.z);SFX.bell();toast('¡Campana! Si pierdes una vida, vuelves aquí')}
   for(const s of LV.switches)if(!s.on&&!s.hinted&&pl.ground&&hd(s.pos,p)<1.1){s.hinted=true;toast(coarse?'Pulsa Culetazo en el aire encima del interruptor':'Salta y pulsa C encima del interruptor')}
@@ -525,6 +538,7 @@ function fixed(dt){LV.t+=dt;if(!LV.hub)LV.time+=dt;
 function visuals(dt){const t=LV.t,p=pl.p;
   LV.gems.forEach(g=>{if(g.taken)return;g.m.rotation.y=t*2+g.i;if(!g.fly)g.m.position.y=g.y+Math.sin(t*3+g.i)*.12});
   LV.notes.forEach((n,i)=>{if(!n.taken){n.g.rotation.y=t*2.5;n.g.position.y=n.y+Math.sin(t*2.5+i)*.15}});
+  LV.keys.forEach(k=>{if(!k.taken){k.g.rotation.y=t*2.5;k.g.position.y=k.y+Math.sin(t*3)*.15}});
   LV.hearts.forEach(h=>{if(!h.taken){h.g.rotation.y=t*2;h.g.position.y=h.y+Math.sin(t*3)*.12}});
   LV.bells.forEach(b=>{if(b.sw>0){b.sw-=dt;b.b.rotation.z=Math.sin(b.sw*14)*b.sw*.4}});
   LV.cages.forEach(c=>{if(!c.broken){c.pom.rotation.y=Math.sin(t*1.5+c.i)*.8;c.pom.position.y=.55+Math.abs(Math.sin(t*4+c.i))*.12}
@@ -542,7 +556,7 @@ function visuals(dt){const t=LV.t,p=pl.p;
   let sx=1,sy=1;if(pl.sq>0){pl.sq-=dt;const k=pl.sq/.15;sx=1+k*.25;sy=1-k*.3}else if(!pl.ground&&!pl.hang&&pl.v.y>2){sy=1.08;sx=.94}
   if(pl.stomp){sy=.85;sx=1.1}PB.scale.set(sx,sy,sx);
   PB.position.y=run?Math.abs(Math.sin(t*14))*.08:0;if(pl.cele>0){pl.cele-=dt;PB.position.y+=Math.abs(Math.sin(pl.cele*8))*.3}
-  arms.forEach((a,i)=>{const s=i?1:-1;a.rotation.set(0,0,0);if(pl.hang)a.rotation.z=s*2.9;else if(pl.cele>0)a.rotation.z=s*2.5;else if(run)a.rotation.x=Math.sin(t*14+i*PI)*.8;else if(!pl.ground)a.rotation.z=s*1.2});
+  arms.forEach((a,i)=>{const s=i?1:-1;a.rotation.set(0,0,0);if(pl.hang)a.rotation.z=s*2.9;else if(pl.ledge){a.rotation.x=-2.7;a.rotation.z=s*.3}else if(pl.cele>0)a.rotation.z=s*2.5;else if(run)a.rotation.x=Math.sin(t*14+i*PI)*.8;else if(!pl.ground)a.rotation.z=s*1.2});
   feet.forEach((f,i)=>{f.position.z=.06+(run?Math.sin(t*14+i*PI)*.2:0);f.position.y=pl.hang?-.1:.08});
   tail.rotation.y=pl.spin>0?0:Math.sin(t*(spd>1?14:3))*.35;head.rotation.y=pl.idle>5?Math.sin(t*1.2)*.6:0;
   pl.blink-=dt;if(pl.blink<-.12)pl.blink=2+rnd()*3;const cl=pl.blink<0;lids.forEach(l=>l.visible=cl);
@@ -576,7 +590,7 @@ const heartSvg=on=>`<svg viewBox="0 0 24 24" class="${on?'':'off'}"><path d="M12
 function hud(){if(!LV)return;$('hearts').hidden=LV.hub;$('hearts').innerHTML=`<svg viewBox="0 0 24 24"><path d="M12 2 21 9 12 22 3 9Z" fill="${LV.carry?'#ffd23d':'#ff5470'}" stroke="#fff" stroke-width="1.5"/></svg><span>${LV.carry}</span>`;$('hearts').classList.toggle('danger',!LV.carry&&!LV.hub);$('lives').textContent='×'+save.lives;
   const boss=!!LV.def.boss;$('pGems').hidden=LV.hub||boss;$('pNotes').hidden=LV.hub||boss;$('pPomp').hidden=boss;
   $('gems').textContent=LV.gemsGot;$('gemT').textContent='/'+LV.gemTotal;$('notes').textContent=LV.notesGot;
-  if(LV.hub){$('pomp').textContent=totalPompis();$('pompT').textContent='/'+maxPompis()}else{$('pomp').textContent=pompCount(LV.id);$('pompT').textContent='/5'}
+  if(LV.hub){$('pomp').textContent=totalPompis();$('pompT').textContent='/'+maxPompis()}else{$('pomp').textContent=pompCount(LV.id);$('pompT').textContent='/6'}
   const B=LV.boss;$('bossbar').hidden=!B||B.st==='dead';if(B){$('bossName').textContent=B.name;$('bossPips').innerHTML=[0,1,2].map(i=>`<i class="${i<B.hp?'on':''}"></i>`).join('')}}
 const clearToast=()=>{clearTimeout(tt);$('toast').classList.remove('on')};
 let tt;function toast(m,ms){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),ms||2400)}
@@ -584,7 +598,7 @@ let bt;function banner(a,b){$('bnW').textContent=a;$('bnN').textContent=b;const 
 const show=(id,on)=>$(id).classList.toggle('hide',!on);
 const allOv=['load','title','panel','pause','res','over','end'];
 function only(id){allOv.forEach(o=>show(o,o===id));$('hud').hidden=id==='title'||id==='load'||id==='end';$('touch').hidden=!!id}
-function resetPlayer(v,face){Object.assign(pl,{face,ground:null,coy:0,buf:0,spinReq:0,stompReq:0,spin:0,spinCd:0,slow:0,airSpin:false,stomp:false,jumped:false,inv:0,lock:0,hang:null,relT:0,sq:0,cele:0,hearts:save.maxHearts});
+function resetPlayer(v,face){Object.assign(pl,{face,ground:null,coy:0,buf:0,spinReq:0,stompReq:0,spin:0,spinCd:0,slow:0,airSpin:false,stomp:false,jumped:false,inv:0,lock:0,hang:null,ledge:null,climb:null,relT:0,sq:0,cele:0,hearts:save.maxHearts});
   pl.p.copy(v);pl.v.set(0,0,0);pl.safe.copy(v);camS.yaw=face+PI;camS.pit=.38;camS.manual=9;camS.fy=camS.fyT=v.y;camS.la.set(0,0,0);camSnap=true}
 function enterHub(wi){initAudio();clearToast();build('hub');let v=v3(LEVELS.hub.start),face=PI;
   if(wi!=null&&LV.portals[wi]){const pt=LV.portals[wi].pos;const d=new V3(-pt.x,0,8-pt.z).normalize();v=pt.clone().addScaledVector(d,3);face=Math.atan2(d.x,d.z);LV.portals[wi].inside=true}
@@ -592,19 +606,19 @@ function enterHub(wi){initAudio();clearToast();build('hub');let v=v3(LEVELS.hub.
 function startLevel(id){initAudio();clearToast();build(id);const d=LEVELS[id];resetPlayer(v3(d.start),d.face!=null?d.face:PI);mode='play';only(null);playSong(LV.th.song,!!d.boss);hud();
   const w=WORLDS[d.world];banner(d.boss?(d.world===3?'Batalla final':'Jefe de '+w.name):`${w.name} · ${id}`,d.name);if(LV.boss)setTimeout(()=>{if(LV&&LV.id===id)toast(`¡${LV.boss.name}! Espera a que se quede aturdido y golpéale`,3500)},1400)}
 function openPanel(i){mode='panel';const w=WORLDS[i];$('pnTitle').textContent=i<3?`Mundo ${i+1}: ${w.name}`:w.name;
-  const lv=normalLevels(i),got=lv.reduce((n,id)=>n+pompCount(id),0);$('pnSub').textContent=lv.length?`Pompis rescatados en este mundo: ${got} de ${lv.length*5}`:'El Barón Grasnido te espera en su fortaleza de nubes.';
+  const lv=normalLevels(i),got=lv.reduce((n,id)=>n+pompCount(id),0);$('pnSub').textContent=lv.length?`Pompis rescatados en este mundo: ${got} de ${lv.length*6}`:'El Barón Grasnido te espera en su fortaleza de nubes.';
   const box=$('pnList');box.textContent='';
   w.levels.forEach(id=>{const d=LEVELS[id],row=document.createElement('div');row.className='lvrow';const tx=document.createElement('div');const h=document.createElement('h3');h.textContent=(d.boss?'Jefe: ':id+' · ')+d.name;const p=document.createElement('p');
     const g=save.gems[id];if(d.boss)p.textContent=save.bosses[id]?'Vencido':levelOpen(id)?'Te da 1 vida extra':'Termina los niveles de este mundo para desafiarlo';
-    else p.textContent=save.done[id]?`Pompis ${pompCount(id)}/5 · Gemas ${g?g.best:0}/${g?g.total:'?'} · Notas ${save.notes[id]||0}/5`:`Pompis ${pompCount(id)}/5 · Sin completar`;
-    if(!d.boss&&pompCount(id)===5&&g&&g.best>=g.total&&(save.notes[id]||0)>=5){const s=document.createElement('span');s.className='seal';s.textContent='Sello de oro';h.appendChild(s)}
+    else p.textContent=save.done[id]?`Pompis ${pompCount(id)}/6 · Gemas ${g?g.best:0}/${g?g.total:'?'} · Notas ${save.notes[id]||0}/5`:`Pompis ${pompCount(id)}/6 · Sin completar`;
+    if(!d.boss&&pompCount(id)===6&&g&&g.best>=g.total&&(save.notes[id]||0)>=5){const s=document.createElement('span');s.className='seal';s.textContent='Sello de oro';h.appendChild(s)}
     tx.append(h,p);const b=document.createElement('button');b.className='go sm';b.textContent=levelOpen(id)?'Jugar':'Cerrado';b.disabled=!levelOpen(id);b.onclick=()=>startLevel(id);row.append(tx,b);box.appendChild(row)});
   only('panel');const f=box.querySelector('button:not([disabled])');if(f)f.focus()}
 function closePanel(){mode='play';only(null)}
 $('pnClose').onclick=closePanel;
 function pauseGame(){if(mode!=='play')return;mode='pause';$('paTitle').textContent=LV.hub?'Bahía Mango':LV.def.name;
   $('paRe').hidden=LV.hub;$('paHub').hidden=LV.hub;
-  const st=[];if(!LV.hub&&!LV.def.boss){st.push(`Pompis: ${pompCount(LV.id)} de 5`,`Notas: ${LV.notesGot} de 5`,`Gemas: ${LV.gemsGot} de ${LV.gemTotal}`)}else if(LV.hub)st.push(`Pompis en total: ${totalPompis()} de ${maxPompis()}`);st.push(`Vidas: ${save.lives}`);
+  const st=[];if(!LV.hub&&!LV.def.boss){st.push(`Pompis: ${pompCount(LV.id)} de 6`,`Notas: ${LV.notesGot} de 5`,`Gemas: ${LV.gemsGot} de ${LV.gemTotal}`)}else if(LV.hub)st.push(`Pompis en total: ${totalPompis()} de ${maxPompis()}`);st.push(`Vidas: ${save.lives}`);
   $('paStats').textContent=st.join(' · ');syncOpts();drawMap();only('pause');$('paGo').focus()}
 function resumeGame(){if(mode!=='pause')return;mode='play';only(null);last=performance.now()}
 $('paGo').onclick=resumeGame;$('paRe').onclick=()=>startLevel(LV.id);$('paHub').onclick=()=>enterHub(LV.def.world);
@@ -630,9 +644,9 @@ function finishLevel(){if(mode!=='play')return;mode='results';SFX.win();const id
   if(id==='F'){showEnding();return}
   const s=Math.round(LV.time),tm=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   $('reTitle').textContent=d.boss?`¡Has vencido a ${d.name}!`:'¡Nivel completado!';
-  const rows=d.boss?[['Tiempo',tm],['Vidas',save.lives]]:[['Pompis',`${pompCount(id)} de 5${LV.pompNew?` (+${LV.pompNew})`:''}`],['Gemas',`${LV.gemsGot} de ${LV.gemTotal}`],['Notas musicales',`${LV.notesGot} de 5`],['Bichos vencidos',LV.kills],['Tiempo',tm]];
+  const rows=d.boss?[['Tiempo',tm],['Vidas',save.lives]]:[['Pompis',`${pompCount(id)} de 6${LV.pompNew?` (+${LV.pompNew})`:''}`],['Gemas',`${LV.gemsGot} de ${LV.gemTotal}`],['Notas musicales',`${LV.notesGot} de 5`],['Bichos vencidos',LV.kills],['Tiempo',tm]];
   const box=$('reRows');box.textContent='';rows.forEach(([k,v])=>{const r=document.createElement('div');r.className='rrow';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=v;r.append(a,b);box.appendChild(r)});
-  const seal=!d.boss&&pompCount(id)===5&&LV.gemsGot>=LV.gemTotal&&LV.notesGot>=5;
+  const seal=!d.boss&&pompCount(id)===6&&LV.gemsGot>=LV.gemTotal&&LV.notesGot>=5;
   $('reExtra').textContent=extra||(seal?'¡Nivel al 100 %: sello de oro!':!d.boss&&pompCount(id)<5?'Aún quedan Pompis en este nivel. ¡Vuelve a buscarlos!':'');
   setTimeout(()=>{only('res');$('reHub').focus()},700)}
 $('reHub').onclick=()=>enterHub(LV.def.world);$('reAgain').onclick=()=>startLevel(LV.id);
